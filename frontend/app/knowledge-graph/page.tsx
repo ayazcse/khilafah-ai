@@ -82,9 +82,9 @@ export default function KnowledgeGraphPage() {
       const response = await api.get<{ degraded: boolean; results: SearchResult[]; message?: string }>(
         `/graph/search?q=${encodeURIComponent(term)}`
       );
-      if (response.degraded) throw new Error(response.message || "Search is temporarily unavailable.");
       setSearchResults(response.results ?? []);
-      if (!response.results?.length) setSearchError("No matching entities found. Try another name.");
+      if (response.degraded && response.message) setSearchError(response.message);
+      else if (!response.results?.length) setSearchError("No matching entities found. Try another name.");
     } catch (error) {
       setSearchResults([]);
       setSearchError(error instanceof Error ? error.message : "Search failed. Please try again.");
@@ -109,7 +109,7 @@ export default function KnowledgeGraphPage() {
 
   if (loading) return <Loading label="Loading knowledge graph..." />;
 
-  if (!data || data.degraded || data.nodes.length === 0) {
+  if (!data || data.nodes.length === 0) {
     return (
       <div className="max-w-4xl mx-auto px-6 py-10">
         <h1 className="text-2xl font-serif font-semibold text-white mb-2">Civilization Knowledge Graph</h1>
@@ -123,6 +123,11 @@ export default function KnowledgeGraphPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      {data.degraded && data.message && (
+        <div role="status" className="mb-5 rounded-xl border border-amber-400/25 bg-amber-400/[.07] px-4 py-3 text-xs leading-6 text-amber-100/80">
+          <strong className="text-amber-200">Sample dataset mode:</strong> {data.message}
+        </div>
+      )}
       <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-5 mb-7">
         <div>
           <p className="text-[10px] tracking-[.22em] text-gold uppercase mb-2">Explore connected history</p>
@@ -285,7 +290,7 @@ function EntityDetail({ id, onSelect }: { id: string; onSelect: (id: string) => 
     api.get<{ degraded?: boolean; message?: string; entity: typeof entity }>(`/graph/entity/${encodeURIComponent(id)}`)
       .then((response) => {
         if (!active) return;
-        if (response.degraded) setError(response.message || "Entity details are temporarily unavailable.");
+        if (response.degraded && !response.entity) setError(response.message || "Entity details are temporarily unavailable.");
         setEntity(response.entity);
       })
       .catch(() => { if (active) setError("Could not load this entity. Please select it again."); })
