@@ -122,7 +122,7 @@ def graph_status() -> dict:
             return graph_stats()
         except Exception:  # noqa: BLE001
             pass
-    return {"available": False, "mode": "sample", "nodes": len(ENTITIES), "relationships": len(RELATIONSHIPS)}
+    return {"available": False, "nodes": len(ENTITIES), "relationships": len(RELATIONSHIPS)}
 
 
 @router.post("/seed")
